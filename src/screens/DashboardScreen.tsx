@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function DashboardScreen() {
   const { user, authFetch } = useAuth();
-  const [stats, setStats] = useState(null);
+  const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     try {
-      const res = await authFetch('/api/dashboard');
+      const res = await authFetch('/api/stats');
       if (res.ok) {
         const data = await res.json();
         setStats(data);
@@ -21,11 +21,11 @@ export default function DashboardScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [authFetch]);
 
   useEffect(() => {
     loadStats();
-  }, []);
+  }, [loadStats]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -54,9 +54,9 @@ export default function DashboardScreen() {
           {stats && (
             <View style={styles.statsGrid}>
               {[
-                { label: 'Applications', value: stats.applications || 0, icon: '📨' },
-                { label: 'Saved Jobs', value: stats.saved_jobs || 0, icon: '❤️' },
-                { label: 'Messages', value: stats.messages || 0, icon: '💬' },
+                { label: 'Open Shifts', value: stats.openShifts || 0, icon: '📋' },
+                { label: 'Active Jobs', value: stats.jobPostings || 0, icon: '💼' },
+                { label: 'Professionals', value: stats.professionals || 0, icon: '👥' },
                 { label: 'Verified', value: user?.verified ? '✓' : '✕', icon: '✔️' },
               ].map((stat, i) => (
                 <View key={i} style={styles.statCard}>

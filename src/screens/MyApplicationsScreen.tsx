@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -12,14 +12,10 @@ const STATUS_INFO: any = {
 
 export default function MyApplicationsScreen() {
   const { authFetch } = useAuth();
-  const [applications, setApplications] = useState([]);
+  const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadApplications();
-  }, []);
-
-  const loadApplications = async () => {
+  const loadApplications = useCallback(async () => {
     try {
       const res = await authFetch('/api/my-applications');
       if (res.ok) {
@@ -31,7 +27,11 @@ export default function MyApplicationsScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authFetch]);
+
+  useEffect(() => {
+    loadApplications();
+  }, [loadApplications]);
 
   const renderApplication = ({ item }: any) => {
     const status = STATUS_INFO[item.status] || STATUS_INFO.pending;

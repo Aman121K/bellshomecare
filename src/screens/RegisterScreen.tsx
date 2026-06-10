@@ -14,14 +14,6 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 
 const CREDENTIALS = ['RN', 'LPN', 'CNA', 'HHA', 'PT', 'PTA', 'OT', 'OTA', 'ST', 'Other'];
-const REGIONS = [
-  { value: 'columbia', label: 'Columbia Metro' },
-  { value: 'charleston', label: 'Charleston Area' },
-  { value: 'greenville', label: 'Greenville / Upstate' },
-  { value: 'myrtle', label: 'Myrtle Beach / Grand Strand' },
-  { value: 'florence', label: 'Florence / Pee Dee' },
-  { value: 'lowcountry', label: 'Lowcountry' },
-];
 
 export default function RegisterScreen({ navigation }: any) {
   const { register, loading } = useAuth();

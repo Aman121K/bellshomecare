@@ -1,21 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, ScrollView } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, ScrollView, TouchableOpacity } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function ProfessionalsScreen() {
   const { authFetch } = useAuth();
-  const [professionals, setProfessionals] = useState([]);
+  const [professionals, setProfessionals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [credential, setCredential] = useState('all');
 
   const CREDENTIALS = ['all', 'RN', 'LPN', 'CNA', 'HHA', 'PT', 'PTA', 'OT', 'OTA', 'ST'];
 
-  useEffect(() => {
-    loadProfessionals();
-  }, []);
-
-  const loadProfessionals = async () => {
+  const loadProfessionals = useCallback(async () => {
     try {
       const res = await authFetch('/api/professionals');
       if (res.ok) {
@@ -27,7 +23,11 @@ export default function ProfessionalsScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authFetch]);
+
+  useEffect(() => {
+    loadProfessionals();
+  }, [loadProfessionals]);
 
   const filteredProfessionals = professionals.filter(
     (p) =>
@@ -41,7 +41,7 @@ export default function ProfessionalsScreen() {
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{item.full_name.charAt(0)}</Text>
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={styles.profInfo}>
           <Text style={styles.profName}>{item.full_name}</Text>
           <View style={styles.profMeta}>
             <Text style={styles.credential}>{item.credential}</Text>
@@ -75,13 +75,13 @@ export default function ProfessionalsScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.credentialFilter}>
         {CREDENTIALS.map((cred) => (
-          <View
+          <TouchableOpacity
             key={cred}
             style={[
               styles.credentialButton,
               credential === cred && styles.credentialButtonActive,
             ]}
-            onTouchEnd={() => setCredential(cred)}>
+            onPress={() => setCredential(cred)}>
             <Text
               style={[
                 styles.credentialButtonText,
@@ -89,7 +89,7 @@ export default function ProfessionalsScreen() {
               ]}>
               {cred}
             </Text>
-          </View>
+          </TouchableOpacity>
         ))}
       </ScrollView>
 
@@ -187,6 +187,9 @@ const styles = StyleSheet.create({
   profMeta: {
     flexDirection: 'row',
     gap: 8,
+  },
+  profInfo: {
+    flex: 1,
   },
   credential: {
     fontSize: 11,

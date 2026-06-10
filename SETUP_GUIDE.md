@@ -95,11 +95,13 @@ react-native start
 ## 🔧 Configuration
 
 ### API Endpoint
-Update the API URL in [src/contexts/AuthContext.tsx](src/contexts/AuthContext.tsx):
+The mobile app resolves its development API URL in [src/config/api.ts](src/config/api.ts):
 
 ```typescript
-const API_URL = 'https://api.bellshomecare.com';  // Change this
+const API_PORT = '3001';
 ```
+
+Run the backend on port `3001`. On iOS simulator the app uses `http://localhost:3001`, on Android emulator it uses `http://10.0.2.2:3001`, and on physical devices it derives the host from Metro.
 
 ### Customization
 - Colors: Primary color is `#0d2d52` (Navy)
@@ -184,10 +186,10 @@ npm start
 
 The app is configured to work with your backend API. Ensure your backend has these endpoints:
 
-- `POST /api/login` - User login
-- `POST /api/register` - User registration
-- `GET /api/me` - Get current user
-- `GET /api/dashboard` - Dashboard stats
+- `POST /api/auth/login` - User login
+- `POST /api/auth/register` - User registration
+- `GET /api/auth/me` - Get current user
+- `GET /api/stats` - Dashboard stats
 - `GET /api/professionals` - List professionals
 - `GET /api/shifts` - List available shifts
 - `GET /api/my-applications` - User's job applications

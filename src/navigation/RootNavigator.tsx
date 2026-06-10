@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, StyleSheet } from 'react-native';
 
 import { useAuth } from '../contexts/AuthContext';
 import LoginScreen from '../screens/LoginScreen';
@@ -16,12 +16,25 @@ import ProfileScreen from '../screens/ProfileScreen';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
+const TabIcon = ({ color, variant }: { color: string; variant: 'square' | 'circle' }) => (
+  <View
+    style={[
+      styles.tabIcon,
+      { backgroundColor: color },
+      variant === 'circle' && styles.tabIconCircle,
+    ]}
+  />
+);
+
+const SquareIcon = (props: { color: string }) => <TabIcon {...props} variant="square" />;
+const CircleIcon = (props: { color: string }) => <TabIcon {...props} variant="circle" />;
+
 const AuthStack = () => (
   <Stack.Navigator
     screenOptions={{
       headerShown: false,
-      animationEnabled: true,
-      cardStyle: { backgroundColor: '#0d2d52' },
+      animation: 'default',
+      contentStyle: { backgroundColor: '#0d2d52' },
     }}>
     <Stack.Screen name="Login" component={LoginScreen} />
     <Stack.Screen name="Register" component={RegisterScreen} />
@@ -48,7 +61,7 @@ const DashboardTabs = () => (
       options={{
         title: 'Dashboard',
         tabBarLabel: 'Home',
-        tabBarIcon: ({ color }) => <View style={{ width: 24, height: 24, backgroundColor: color, borderRadius: 4 }} />,
+        tabBarIcon: SquareIcon,
       }}
     />
     <Tab.Screen
@@ -57,7 +70,7 @@ const DashboardTabs = () => (
       options={{
         title: 'Find Professionals',
         tabBarLabel: 'Professionals',
-        tabBarIcon: ({ color }) => <View style={{ width: 24, height: 24, backgroundColor: color, borderRadius: 50 }} />,
+        tabBarIcon: CircleIcon,
       }}
     />
     <Tab.Screen
@@ -66,7 +79,7 @@ const DashboardTabs = () => (
       options={{
         title: 'Open Shifts',
         tabBarLabel: 'Shifts',
-        tabBarIcon: ({ color }) => <View style={{ width: 24, height: 24, backgroundColor: color, borderRadius: 4 }} />,
+        tabBarIcon: SquareIcon,
       }}
     />
     <Tab.Screen
@@ -75,7 +88,7 @@ const DashboardTabs = () => (
       options={{
         title: 'My Applications',
         tabBarLabel: 'Applications',
-        tabBarIcon: ({ color }) => <View style={{ width: 24, height: 24, backgroundColor: color, borderRadius: 4 }} />,
+        tabBarIcon: SquareIcon,
       }}
     />
     <Tab.Screen
@@ -84,7 +97,7 @@ const DashboardTabs = () => (
       options={{
         title: 'Profile',
         tabBarLabel: 'Profile',
-        tabBarIcon: ({ color }) => <View style={{ width: 24, height: 24, backgroundColor: color, borderRadius: 50 }} />,
+        tabBarIcon: CircleIcon,
       }}
     />
   </Tab.Navigator>
@@ -95,7 +108,7 @@ export const RootNavigator = () => {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0d2d52' }}>
+      <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#4db8ff" />
       </View>
     );
@@ -103,7 +116,30 @@ export const RootNavigator = () => {
 
   return (
     <NavigationContainer>
-      {user ? <Stack.Navigator screenOptions={{ headerShown: false }}><Stack.Screen name="MainApp" component={DashboardTabs} /></Stack.Navigator> : <AuthStack />}
+      {user ? (
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="MainApp" component={DashboardTabs} />
+        </Stack.Navigator>
+      ) : (
+        <AuthStack />
+      )}
     </NavigationContainer>
   );
 };
+
+const styles = StyleSheet.create({
+  tabIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
+  },
+  tabIconCircle: {
+    borderRadius: 12,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#0d2d52',
+  },
+});

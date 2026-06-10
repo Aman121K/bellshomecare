@@ -1,17 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function ShiftsScreen() {
   const { authFetch } = useAuth();
-  const [shifts, setShifts] = useState([]);
+  const [shifts, setShifts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadShifts();
-  }, []);
-
-  const loadShifts = async () => {
+  const loadShifts = useCallback(async () => {
     try {
       const res = await authFetch('/api/shifts');
       if (res.ok) {
@@ -23,7 +19,11 @@ export default function ShiftsScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authFetch]);
+
+  useEffect(() => {
+    loadShifts();
+  }, [loadShifts]);
 
   const renderShift = ({ item }: any) => (
     <View style={styles.shiftCard}>
