@@ -39,6 +39,7 @@ export default function RegisterScreen({ navigation }: any) {
 
     try {
       await register({ ...form, role });
+      Alert.alert('Success', 'Account created successfully');
     } catch (err: any) {
       setError(err.message || 'Registration failed');
       Alert.alert('Registration Error', err.message);

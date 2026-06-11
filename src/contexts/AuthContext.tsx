@@ -22,14 +22,35 @@ interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const getErrorMessage = async (res: Response, fallback: string) => {
-  try {
-    const data = await res.json();
-    return data.error || data.message || fallback;
-  } catch {
-    return fallback;
-  }
+type StoredUser = User & {
+  password: string;
+  phone?: string;
+  city?: string;
+  region?: string;
+  facility_name?: string;
 };
+
+const DUMMY_USERS_FILE_KEY = 'dummyUsers.json';
+const AUTH_TOKEN_KEY = 'authToken';
+const CURRENT_USER_KEY = 'currentUser';
+
+const readDummyUsers = async (): Promise<StoredUser[]> => {
+  const usersFile = await AsyncStorage.getItem(DUMMY_USERS_FILE_KEY);
+  return usersFile ? JSON.parse(usersFile) : [];
+};
+
+const writeDummyUsers = async (users: StoredUser[]) => {
+  await AsyncStorage.setItem(DUMMY_USERS_FILE_KEY, JSON.stringify(users));
+};
+
+const toPublicUser = ({ password: _password, ...user }: StoredUser): User => user;
+
+const createJsonResponse = (data: any, ok = true, status = 200) =>
+  ({
+    ok,
+    status,
+    json: async () => data,
+  } as Response);
 
 const fetchApi = async (path: string, options?: RequestInit) => {
   try {
@@ -48,15 +69,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const checkAuth = async () => {
       setLoading(true);
       try {
-        const token = await AsyncStorage.getItem('authToken');
-        if (token) {
-          const res = await fetchApi('/api/auth/me', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            const userData = await res.json();
-            setUser(userData);
-          }
+        const currentUser = await AsyncStorage.getItem(CURRENT_USER_KEY);
+        if (currentUser) {
+          setUser(JSON.parse(currentUser));
         }
       } catch (error) {
         console.error('Auth check failed:', error);
@@ -72,18 +87,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     async (email: string, password: string) => {
       setLoading(true);
       try {
-        const res = await fetchApi('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        });
-        console.log('Login response status:', res.status);
+        const users = await readDummyUsers();
+        const matchedUser = users.find(
+          (item) => item.email.toLowerCase() === email.trim().toLowerCase() && item.password === password,
+        );
 
-        if (!res.ok) throw new Error(await getErrorMessage(res, 'Login failed'));
+        if (!matchedUser) {
+          throw new Error('Invalid email or password');
+        }
 
-        const data = await res.json();
-        await AsyncStorage.setItem('authToken', data.token);
-        setUser(data.user);
+        const publicUser = toPublicUser(matchedUser);
+        await AsyncStorage.setItem(AUTH_TOKEN_KEY, `dummy-token-${publicUser.id}`);
+        await AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(publicUser));
+        setUser(publicUser);
       } finally {
         setLoading(false);
       }
@@ -95,17 +111,34 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     async (data: any) => {
       setLoading(true);
       try {
-        const res = await fetchApi('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        });
+        const users = await readDummyUsers();
+        const normalizedEmail = data.email.trim().toLowerCase();
+        const userExists = users.some((item) => item.email.toLowerCase() === normalizedEmail);
 
-        if (!res.ok) throw new Error(await getErrorMessage(res, 'Registration failed'));
+        if (userExists) {
+          throw new Error('A user with this email already exists');
+        }
 
-        const userData = await res.json();
-        await AsyncStorage.setItem('authToken', userData.token);
-        setUser(userData.user);
+        const newUser: StoredUser = {
+          id: Date.now().toString(),
+          email: normalizedEmail,
+          password: data.password,
+          full_name: data.full_name.trim(),
+          role: data.role,
+          credential: data.role === 'professional' ? data.credential : undefined,
+          verified: true,
+          phone: data.phone,
+          city: data.city,
+          region: data.region,
+          facility_name: data.facility_name,
+        };
+
+        await writeDummyUsers([...users, newUser]);
+
+        const publicUser = toPublicUser(newUser);
+        await AsyncStorage.setItem(AUTH_TOKEN_KEY, `dummy-token-${publicUser.id}`);
+        await AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(publicUser));
+        setUser(publicUser);
       } finally {
         setLoading(false);
       }
@@ -114,13 +147,37 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   );
 
   const logout = useCallback(async () => {
-    await AsyncStorage.removeItem('authToken');
+    await AsyncStorage.multiRemove([AUTH_TOKEN_KEY, CURRENT_USER_KEY]);
     setUser(null);
   }, []);
 
   const authFetch = useCallback(
     async (url: string, options: RequestInit = {}) => {
-      const token = await AsyncStorage.getItem('authToken');
+      if (url === '/api/stats') {
+        return createJsonResponse({
+          openShifts: 12,
+          jobPostings: 6,
+          professionals: 34,
+        });
+      }
+
+      if (url === '/api/auth/me') {
+        const users = await readDummyUsers();
+        const activeUser = user ? users.find((item) => item.id === user.id) : null;
+
+        return createJsonResponse({
+          ...user,
+          profile: {
+            credential: activeUser?.credential,
+            city: activeUser?.city,
+            applications_count: 0,
+            rating: 'N/A',
+            reviews_count: 0,
+          },
+        });
+      }
+
+      const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
       return fetchApi(url, {
         ...options,
         headers: {
@@ -130,7 +187,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         },
       });
     },
-    [],
+    [user],
   );
 
   return (

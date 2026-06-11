@@ -28,6 +28,7 @@ export default function LoginScreen({ navigation }: any) {
 
     try {
       await login(email, password);
+      Alert.alert('Success', 'Login successful');
     } catch (err: any) {
       setError(err.message || 'Login failed');
       Alert.alert('Login Error', err.message || 'Login failed');
